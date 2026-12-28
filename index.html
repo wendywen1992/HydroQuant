@@ -88,9 +88,12 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-wei
   input{border:0!important;padding:0!important}
   input[type=date]::-webkit-calendar-picker-indicator{display:none}
   .date-box input,#nts{font-size:13px}
+  .doc th,.doc td{padding:6px 8px}
+  .doc .sig{margin-top:24px}
+  .f.opt:has(input:placeholder-shown){display:none}
   tr{break-inside:avoid}thead{display:table-header-group}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  @page{size:A4;margin:14mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}
+  @page{size:A4;margin:12mm 10mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}
   .doc .two input,.doc #qb input,.doc #ti,.doc #ct,.doc #cph,.doc #ce{display:none!important}
   .doc .pv{display:block!important;border:0!important;padding:0!important;min-width:0!important;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
   .doc .hdr-item .pv,.doc .f .pv{display:inline!important}
@@ -238,7 +241,7 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-wei
     <div class="f"><span>信　　箱：</span><input id="cle" placeholder="請輸入信箱" aria-label="客戶信箱"></div>
   </div>
   <div><b>場地規格</b>
-    <div class="f"><span>場地尺寸：</span><input id="qdim" aria-label="場地尺寸"></div>
+    <div class="f opt"><span>場地尺寸：</span><input id="qsz" placeholder="選填，未填不列印" aria-label="場地尺寸"></div>
     <div class="f" id="qrk-row"><span>鐵架配置：</span><input id="qrk" aria-label="鐵架配置"></div>
     <div class="f"><span>定植孔數：</span><input id="qho" aria-label="定植孔數"></div>
   </div>
@@ -325,7 +328,7 @@ function baseBOM(mode, params){
 const NOTE_DEF_HYDRO=[
   '1. 報價效期：自報價日起 '+CFG.validDays+' 日，至 {{vu}}。',
   '2. 稅務說明：{{tax}}',
-  '3. 此報價不含層架、裝潢、觀葉植物和活體魚。',
+  '3. 此報價不含層架、裝潢和觀葉植物。',
   '4. 交貨與安裝：報價含基本運費及現場組裝定位（限一樓或電梯可達之樓層，無電梯搬運費另計）。',
   '5. 保固條款：自驗收合格日起算，定時器、電線耗材享非人為損壞保固 2 個月；消耗品，以及天災、人為操作不當不在保固範圍內。',
   '6. 此報價單不含制冷機，高溫無空調環境建議加購製冷機 AL-300 系列，價格 $7,500 另計。',
@@ -351,7 +354,7 @@ const S = ldWs('state', {
   lab: Number(ldCo('lab', 0)) || 0,
   mk: 0,
   tx: 0.05,
-  spec: { qdim: '', qrk: '', qho: '', touched: false },
+  spec: { qrk: '', qho: '', touched: false },
   client: { cn: '', clp: '', cle: '', qd: '' },
   notes: null,
   step: 1
@@ -401,6 +404,7 @@ function loadParamsToInputs(){
   $('lab').value = S.lab; $('mk').value = S.mk; $('tx').value = S.tx;
   $('cn').value = S.client.cn || '';
   $('clp').value = S.client.clp || '';
+  $('qsz').value = S.spec.qsz || '';
   $('cle').value = S.client.cle || '';
   $('qd').value = S.client.qd || ymd(new Date());
 }
@@ -415,7 +419,6 @@ function calcAutoSpec(){
   const p = S.params;
   const holes = S.mode === 'hydro' ? p.tc * p.th : p.rc * p.bed * p.ah;
   return {
-    qdim: p.L + 'm長 × ' + p.W + 'm寬 × ' + p.H + 'm高',
     qrk: S.mode === 'hydro' ? '' : (p.rc + ' 組（含 ' + (p.rc * p.bed) + ' 個塑膠床）'),
     qho: holes + ' 孔'
   };
@@ -487,12 +490,10 @@ function renderQuote(){
 
   const autoSpec = calcAutoSpec();
   if(!S.spec.touched){
-    S.spec.qdim = autoSpec.qdim;
     S.spec.qrk = autoSpec.qrk;
     S.spec.qho = autoSpec.qho;
     saveState();
   }
-  $('qdim').value = S.spec.qdim;
   $('qrk').value = S.spec.qrk;
   $('qho').value = S.spec.qho;
 
@@ -612,7 +613,7 @@ $('qb').addEventListener('input', e => {
   saveState();
 });
 
-['qdim','qrk','qho'].forEach(id => {
+['qrk','qho'].forEach(id => {
   $(id).addEventListener('input', () => {
     S.spec[id] = $(id).value;
     S.spec.touched = true;
@@ -620,6 +621,7 @@ $('qb').addEventListener('input', e => {
   });
 });
 
+$('qsz').addEventListener('input', () => { S.spec.qsz = $('qsz').value; saveState(); });
 ['cn','clp','cle'].forEach(id => {
   $(id).addEventListener('input', () => {
     S.client[id] = $(id).value;
@@ -693,7 +695,7 @@ $('csv').onclick = () => {
 // 複製文字報價單
 $('cpy').onclick = async () => {
   const t = tot();
-  let s = '【'+$('ti').value+'】\n統編：'+$('ct').value+'｜電話：'+$('cph').value+'｜信箱：'+$('ce').value+'\n報價日期：'+$('qd').value+'\n客戶：'+$('cn').value+'\n場地：'+$('qdim').value+'\n定植孔數：'+$('qho').value+'\n----------------\n';
+  let s = '【'+$('ti').value+'】\n統編：'+$('ct').value+'｜電話：'+$('cph').value+'｜信箱：'+$('ce').value+'\n報價日期：'+$('qd').value+'\n客戶：'+$('cn').value+''+($('qsz').value.trim() ? '\n場地尺寸：'+$('qsz').value.trim() : '')+'\n定植孔數：'+$('qho').value+'\n----------------\n';
   t.rows.forEach((r,i) => s += (i+1)+'. '+r.name+'\n   '+r.qty+r.unit+' × '+fmt(r.up)+' = '+fmt(r.sub)+'\n');
   s += '----------------\n材料設備小計：'+fmt(t.mat)+'\n施工與配管工資：'+fmt(t.lab)+'\n營業稅：'+fmt(t.tax)+'\n總計：'+fmt(t.grand)+' NTD';
   const nt = notesText(); if(nt.length) s += '\n----------------\n備註事項：\n' + nt.join('\n');
