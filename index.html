@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1d4a3a">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>水耕蔬菜架估價系統</title>
-<meta name="description" content="輸入場地尺寸，產出水耕蔬菜架材料清單與正式估價單">
+<title>水耕與魚菜共生估價系統</title>
+<meta name="description" content="輸入配置取得純水耕塔與魚菜共生材料清單與正式估價單">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4a3a'/%3E%3Cpath d='M16 26V14m0 0c0-5 3-7 8-7 0 5-3 7-8 7zm0 4c0-4-2-6-7-6 0 4 2 6 7 6z' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <style>
 :root{--ink:#1c2622;--mut:#56635d;--rule:#d3dbd7;--bg:#f5f7f6;--ac:#1d4a3a;--acl:#e4eee9;--bad:#b3261e}
@@ -16,6 +16,16 @@
 body{margin:0;font:15px/1.6 "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
 header{background:var(--ac);color:#fff;padding:16px 20px}h1{margin:0;font-size:20px}header p{margin:2px 0 0;font-size:13px;opacity:.85}
 .w{max-width:960px;margin:0 auto;padding:0 16px}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.ws-badge{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:99px;font-size:12px}
+/* 本機暫存方案列 */
+.slots-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin:12px auto 0;font-size:13px}
+.slots-bar b{color:var(--ac);white-space:nowrap}
+.slot-chip{display:inline-flex;align-items:center;gap:4px;background:var(--acl);border:1px solid #b5cdc2;border-radius:99px;padding:2px 4px 2px 10px}
+.slot-chip button{border:0;background:none;padding:2px 4px;font-size:12px;color:var(--ink)}
+.slot-chip button:hover{color:var(--ac);text-decoration:underline}
+.slot-chip .del{color:var(--mut);padding:2px 6px;border-radius:50%}
+.slot-chip .del:hover{color:var(--bad);text-decoration:none}
 nav ol{display:flex;gap:8px;list-style:none;margin:16px 0;padding:0}nav li{flex:1}
 nav button{width:100%;background:none;border:0;border-bottom:3px solid var(--rule);border-radius:0;padding:8px 4px;color:var(--mut);font-weight:600;text-align:left}
 nav button.done{border-color:#7fa595;color:var(--ac)}nav button[aria-current=step]{border-color:var(--ac);color:var(--ac)}
@@ -25,19 +35,41 @@ button{font:inherit;cursor:pointer;border:1px solid var(--ac);background:#fff;co
 button.p{background:var(--ac);color:#fff}button.s{padding:2px 8px;border-color:#8a9690;color:var(--ink)}
 :focus-visible{outline:3px solid #2f7dd1;outline-offset:2px}
 input,select{font:inherit;border:1px solid #8a9690;border-radius:6px;padding:7px 9px;width:100%;background:#fff;color:var(--ink)}
+input,select,#nts{font-size:16px}
+@media screen{#s2 table,#s3 table{min-width:640px}}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);width:max-content;max-width:90vw;background:#1c2622;color:#fff;padding:8px 14px;border-radius:6px;z-index:20;opacity:0;pointer-events:none}
+#toast.on{opacity:1}
 label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-weight:400;color:var(--mut);font-size:12px;display:block}
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:18px}
+.mode-card{display:flex;align-items:flex-start;gap:10px;border:2px solid var(--rule);border-radius:8px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+.mode-card:hover{border-color:#7fa595}
+.mode-card.active{border-color:var(--ac);background:var(--acl)}
+.mode-card input[type=radio]{width:auto;margin-top:4px;accent-color:var(--ac)}
+.mode-card b{display:block;font-size:15px;color:var(--ink)}
+.mode-card span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:14px}
+[hidden]{display:none!important}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:18px;border-top:1px solid var(--rule)}.stats div{padding-top:12px;font-size:13px;color:var(--mut)}.stats b{display:block;font-size:26px;color:var(--ink)}
 #errs{color:var(--bad);font-size:13px;margin-top:10px;min-height:1.2em}
 .note{background:var(--acl);border-left:4px solid var(--ac);padding:10px 14px;margin:14px 0;font-size:14px}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:left}th{border-bottom:2px solid var(--ink);font-size:13px;white-space:nowrap}
-.r{text-align:right}.c{text-align:center}td input{padding:5px 7px}input.q{width:78px;text-align:right}input.u{width:56px}
+.r{text-align:right}.c{text-align:center}td input{padding:5px 7px}input.q{width:78px;text-align:right}input.u{width:56px;text-align:center}
 .ex{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:16px}
 .bar{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--ac);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px -20px -20px}
 .bar b{font-size:22px}.act{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:16px}
-#toast{position:fixed;right:16px;bottom:80px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;visibility:hidden;z-index:9}#toast.on{visibility:visible}
-.ti{font-size:22px;font-weight:700;color:var(--ac);border:0;border-bottom:1px dashed #8a9690;border-radius:0;padding:2px 4px;margin-bottom:4px}.top{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:16px}.top>.f{position:absolute;top:0;right:0;margin:0}.ti{box-sizing:border-box;width:calc(100% - 160px)}.brand>div:last-child{flex:1 1 auto;min-width:0}
-.brand{display:flex;align-items:center;gap:16px;flex:1 1 360px}
+/* 表頭排版：抬頭獨立一行；統編+聯絡電話同行；信箱+報價日期同行，右側兩欄精準對齊 */
+.top{display:block;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:16px;width:100%;min-width:0}
+.brand>div:last-child{flex:1 1 auto;min-width:0}
+.ti{font-size:22px;font-weight:700;color:var(--ac);border:0;border-bottom:1px dashed #8a9690;border-radius:0;padding:2px 4px;margin-bottom:6px;width:100%}
+.hdr-line{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:16px;margin:4px 0;font-size:14px}
+.hdr-item{display:flex;align-items:center;gap:6px;min-width:0}
+.hdr-item span{white-space:nowrap;color:var(--mut);min-width:5.5em}
+.hdr-item input{border:0;border-bottom:1px dashed #8a9690;border-radius:0;padding:2px 4px;min-width:0;flex:1 1 auto;width:100%}
+.date-box{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;min-width:0}
+.date-box span{white-space:nowrap;color:var(--mut);min-width:5.5em}
+.date-box input{border:0;border-bottom:1px dashed #8a9690;border-radius:0;padding:2px 4px;width:100%;min-width:0;font-weight:700}
+@media(max-width:600px){.hdr-line{grid-template-columns:1fr;gap:6px}}
 .lbox{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .lbox img{max-height:76px;max-width:140px;object-fit:contain;display:block;cursor:pointer;border-radius:4px}
 .lbox.empty img,.lbox.empty .lrm,.lbox:not(.empty) .lbtn{display:none}
@@ -45,27 +77,59 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-wei
 .lbtn:hover{border-color:var(--ac);color:var(--ac);background:var(--acl)}
 .lrm{position:absolute;top:-8px;right:-8px;padding:0 5px;font-size:11px;line-height:18px;border-radius:50%;background:#fff}
 .f{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:14px}.f span{white-space:nowrap;color:var(--mut);min-width:5.5em}.f input{border:0;border-bottom:1px dashed #8a9690;border-radius:0;padding:2px 4px;min-width:14em}
-.w2{flex-wrap:nowrap}.f input.ph{min-width:0;width:9em;flex:0 0 auto}.f input.em{min-width:0;width:100%;flex:1 1 auto}.w2 .l2{min-width:0;margin-left:10px;flex:0 0 auto}
 .two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:16px}
 .sum{display:flex;flex-wrap:wrap;gap:20px;margin-top:16px;justify-content:space-between}.nt{flex:1 1 320px;font-size:13px}.nt p{margin:4px 0}
 .tt{flex:0 1 280px}.tt div{display:flex;justify-content:space-between;padding:4px 0}.tt .g2{border-top:2px solid var(--ink);font-size:18px;font-weight:700}
 .sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:36px;font-size:14px}.sig div{border-bottom:1px solid var(--ink);padding-bottom:36px}
-@media print{header,nav,.np,.bar,#s1,#s2,#toast,.lbox.empty{display:none!important}body{background:#fff}section{border:0;padding:0}.tw{overflow:visible}input{border:0!important;padding:0!important}input[type=date]::-webkit-calendar-picker-indicator{display:none}tr{break-inside:avoid}thead{display:table-header-group}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:14mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}.doc .two input,.doc #qb input{display:none!important}.doc .pv{display:block!important;border:0!important;padding:0!important;min-width:0!important;white-space:normal;overflow-wrap:anywhere}.doc .f .pv{display:inline!important}
-.brand{flex:1 1 0;min-width:0}
-.top>.f{position:absolute;top:0;right:0;flex-direction:row;flex-wrap:nowrap;white-space:nowrap}
-.top>.f input{width:9.5em!important;min-width:0!important;flex:0 0 auto}
-.two,.sig{break-inside:avoid}
-.sum{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start;break-inside:avoid}
-.tt{flex:none;width:250px}}
+#qb input.qu{width:3.6em;text-align:center}
+@media print{
+  header,nav,.np,.bar,#s1,#s2,#toast,.lbox.empty,.slots-bar{display:none!important}
+  body{background:#fff}section{border:0;padding:0}.tw{overflow:visible}
+  input{border:0!important;padding:0!important}
+  input[type=date]::-webkit-calendar-picker-indicator{display:none}
+  .date-box input,#nts{font-size:13px}
+  tr{break-inside:avoid}thead{display:table-header-group}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4;margin:14mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}
+  .doc .two input,.doc #qb input,.doc #ti,.doc #ct,.doc #cph,.doc #ce{display:none!important}
+  .doc .pv{display:block!important;border:0!important;padding:0!important;min-width:0!important;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+  .doc .hdr-item .pv,.doc .f .pv{display:inline!important}
+  .doc .pv.ti{width:100%;max-width:100%;line-height:1.35;margin-bottom:6px}
+  .top{display:block}
+  .brand{width:100%;min-width:0;overflow:hidden}
+  .hdr-line{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;font-size:13px;align-items:center}
+  .hdr-item{min-width:0}
+  .hdr-item span,.date-box span{min-width:5.5em}
+  .date-box{white-space:nowrap;font-size:13px;min-width:0}
+  .date-box input{width:auto!important;min-width:0!important}
+  .two,.sig{break-inside:avoid}
+  .sum{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start;break-inside:avoid}
+  .tt{flex:none;width:250px}
+}
 .pv{display:none}
 #nts>div{margin:4px 0}
 </style>
 </head>
 <body>
 <noscript><p style="padding:16px">需要開啟 JavaScript 才能使用本估價系統。</p></noscript>
-<header><div class="w"><h1>水耕蔬菜架估價系統</h1><p>輸入場地尺寸，取得材料清單與正式估價單</p></div></header>
+<header>
+  <div class="w hdr-row">
+    <div>
+      <h1>水耕與魚菜共生估價系統</h1>
+      <p>選擇報價模式與配置，快速產出材料清單與正式估價單</p>
+    </div>
+    <div class="ws-badge" id="wsBadge" title="每個分頁擁有獨立的草稿空間，可同時編輯不同客戶方案">分頁獨立作業中</div>
+  </div>
+</header>
+<div class="w">
+  <div class="slots-bar np" id="slotsBar">
+    <b>本機暫存：</b>
+    <span id="slotsList" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+    <button type="button" class="s" id="saveSlotBtn">＋ 存成新方案</button>
+  </div>
+</div>
 <nav class="w"><ol>
-<li><button data-s="1">1　場地與配置</button></li>
+<li><button data-s="1">1　模式與配置</button></li>
 <li><button data-s="2">2　材料與成本</button></li>
 <li><button data-s="3">3　正式估價單</button></li>
 </ol></nav>
@@ -73,45 +137,71 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-wei
 <div id="toast" role="status" aria-live="polite"></div>
 
 <section id="s1">
-<h2>場地尺寸與栽培配置</h2>
-<p class="m">依走道、4 米標準管材裁切計算。單支種植管長度 = 場地長度 − 0.6m（前後維修空間）。</p>
-<div class="g">
-<div><label for="L">場地長度 (m)</label><input id="L" type="number" inputmode="decimal" step="0.1" value="4.6"></div>
-<div><label for="W">場地寬度 (m)</label><input id="W" type="number" inputmode="decimal" step="0.1" value="3.2"></div>
-<div><label for="H">可用高度 (m)</label><input id="H" type="number" inputmode="decimal" step="0.1" value="2.4"><span class="h">只記載在估價單上，不影響數量。鐵架限高 1.5m、固定 2 層</span></div>
+<h2>選擇報價模式與基本配置</h2>
+<p class="m">每個瀏覽器分頁皆為獨立草稿，可同時開啟多個分頁編輯不同客戶的方案，互不干擾。</p>
+
+<div class="mode-grid" role="radiogroup" aria-label="報價模式">
+  <label class="mode-card active" id="mc-hydro">
+    <input type="radio" name="mode" value="hydro" checked>
+    <div>
+      <b>純水耕（直立水耕塔）</b>
+      <span>不含架子。預設包含直立式水耕塔、儲水桶、馬達、水電、智慧控制箱與贈送菜苗。</span>
+    </div>
+  </label>
+  <label class="mode-card" id="mc-aqua">
+    <input type="radio" name="mode" value="aqua">
+    <div>
+      <b>魚菜共生系統</b>
+      <span>含防水冷軋鋼板組合架。預設包含魚缸、組合架、水耕塑膠床/定植板、植物燈、過濾系統與控制箱等。</span>
+    </div>
+  </label>
 </div>
+
 <div class="g">
-<div><label for="rw">單組鐵架寬度 (m)</label><input id="rw" type="number" inputmode="decimal" step="0.1" value="0.8"></div>
-<div><label for="aw">作業走道寬度 (m)</label><input id="aw" type="number" inputmode="decimal" step="0.1" value="0.7"></div>
-<div><label for="rc">鐵架組數</label><input id="rc" type="number" inputmode="numeric" step="1" min="1" max="50" value="2"><span class="h" id="hint"></span></div>
-<div><label for="pp">每層種植管數</label><select id="pp"><option value="1">1 支（靠牆／狹長空間）</option><option value="2" selected>2 支（標準）</option><option value="3">3 支（寬鬆通風）</option><option value="4">4 支（高密度）</option></select></div>
-<div><label for="hs">定植孔間距</label><select id="hs"><option value="15">15 cm（小白菜、青江菜）</option><option value="20" selected>20 cm（葉菜、萵苣）</option><option value="25">25 cm（大型包葉菜）</option></select></div>
+<div><label for="L">場地長度 (m)</label><input id="L" type="number" inputmode="decimal" step="0.1" value="2.0"></div>
+<div><label for="W">場地寬度 (m)</label><input id="W" type="number" inputmode="decimal" step="0.1" value="1.5"></div>
+<div><label for="H">可用高度 (m)</label><input id="H" type="number" inputmode="decimal" step="0.1" value="2.2"><span class="h">記載於估價單上</span></div>
 </div>
+
+<div class="g" id="g-hydro">
+<div><label for="tc">直立式水耕塔數量 (座)</label><input id="tc" type="number" inputmode="numeric" step="1" min="1" max="100" value="3"></div>
+<div><label for="th">每座水耕塔定植孔數</label><input id="th" type="number" inputmode="numeric" step="1" min="1" max="200" value="24"><span class="h">用於自動計算總定植孔數</span></div>
+</div>
+
+<div class="g" id="g-aqua" hidden>
+<div><label for="rc">防水冷軋鋼板組合架 (組)</label><input id="rc" type="number" inputmode="numeric" step="1" min="1" max="50" value="1"></div>
+<div><label for="bed">每組架水耕塑膠床數 (個)</label><input id="bed" type="number" inputmode="numeric" step="1" min="1" max="10" value="2"></div>
+<div><label for="ah">每片定植板孔數</label><input id="ah" type="number" inputmode="numeric" step="1" min="1" max="100" value="12"></div>
+</div>
+
 <div id="errs" role="alert"></div>
 <div class="stats">
-<div>鐵架組數<b id="pr">–</b></div><div>栽培層數<b id="pl">–</b></div>
-<div>單支管長 (m)<b id="pn">–</b></div><div>定植孔數<b id="ph">–</b></div>
+  <div>報價模式<b id="pm" style="font-size:20px;padding-top:6px">純水耕</b></div>
+  <div id="stat-unit-wrap"><span id="stat-unit-lbl">水耕塔座數</span><b id="pu">–</b></div>
+  <div>建議定植孔數<b id="ph">–</b></div>
 </div>
-<p class="m" id="eff" style="margin-top:10px"></p>
-<div class="act" style="justify-content:flex-end"><button class="p" data-s="2">下一步：材料與成本</button></div>
+<div class="act" style="justify-content:space-between">
+  <button type="button" class="s" id="newTabBtn" title="複製連結並開新分頁以製作另一份方案">＋ 在新分頁新增另一方案</button>
+  <button class="p" data-s="2">下一步：材料與成本</button>
+</div>
 </section>
 
 <section id="s2" hidden>
 <h2>材料明細與成本</h2>
-<p class="m">單價會自動存在這個瀏覽器；清除瀏覽器資料後需重新輸入。尚未輸入的單價顯示 $0。</p>
+<p class="m">您可以在此調整數量、單位、名稱與單價，或新增/刪除項目。此分頁的修改不會影響其他分頁。</p>
 <div class="note" id="en"></div>
 <div class="tw"><table>
-<thead><tr><th>類別</th><th>材料及規格</th><th class="r">數量</th><th>單位</th><th class="r">單價 (NTD)</th><th class="r">小計</th><th><span class="np">刪除</span></th></tr></thead>
+<thead><tr><th>類別</th><th>材料及規格</th><th class="r">數量</th><th class="c">單位</th><th class="r">單價 (NTD)</th><th class="r">小計</th><th><span class="np">刪除</span></th></tr></thead>
 <tbody id="bb"></tbody>
 </table></div>
-<div class="act" style="justify-content:flex-start"><button id="add">新增材料項目</button></div>
+<div class="act" style="justify-content:flex-start"><button id="add">新增材料項目</button><button class="s" id="resetBom">重設為模式預設品項</button><button class="s" id="savePrice">存成我的預設單價</button></div>
 <div class="ex">
-<div><label for="lab">施工與配管工資 (NTD)</label><input id="lab" type="number" inputmode="numeric" min="0" step="500" value="4500"></div>
+<div><label for="lab">施工與配管工資 (NTD)</label><input id="lab" type="number" inputmode="numeric" min="0" step="500" value="0"></div>
 <div><label for="mk">利潤加成 (%)</label><input id="mk" type="number" inputmode="decimal" min="0" step="1" value="0"><span class="h">套用在報價單單價，客戶看不到成本價</span></div>
 <div><label for="tx">營業稅</label><select id="tx"><option value="0">0%（未稅）</option><option value="0.05" selected>5%（外加）</option></select></div>
 </div>
 <div class="bar"><span>材料成本 <span id="cost">$0</span></span><span>預估總金額 <b id="grand">$0</b></span></div>
-<div class="act"><button data-s="1">返回修改場地</button><button class="p" data-s="3">下一步：產出估價單</button></div>
+<div class="act"><button data-s="1">返回修改模式與配置</button><button class="p" data-s="3">下一步：產出估價單</button></div>
 </section>
 
 <section id="s3" hidden>
@@ -119,41 +209,54 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-wei
 <span style="display:flex;gap:8px;flex-wrap:wrap"><button id="csv">匯出 CSV</button><button id="cpy">複製文字報價單</button><button class="p" id="prt">列印／另存 PDF</button></span></div>
 <div class="doc">
 <div class="top">
-<div class="brand">
-<div id="lbox" class="lbox empty">
-<img id="limg" alt="公司 LOGO" title="點擊更換 LOGO">
-<button type="button" id="lbtn" class="lbtn np">＋<br>上傳 LOGO</button>
-<button type="button" id="lrm" class="s lrm np" aria-label="移除 LOGO" title="移除 LOGO">✕</button>
-<input id="lfile" type="file" accept="image/*" hidden>
-</div>
-<div><input id="ti" class="ti" value="工程估價單" aria-label="估價單標題">
-<div class="f"><span>統　　編：</span><input id="ct" placeholder="請輸入統編" aria-label="統編"></div>
-<div class="f w2"><span>連絡電話：</span><input id="cph" class="ph" placeholder="請輸入電話" aria-label="公司電話"><span class="l2">信箱：</span><input id="ce" class="em" placeholder="請輸入信箱" aria-label="公司信箱"></div></div>
-</div>
-<div class="f" style="align-self:flex-start"><span style="min-width:0">報價日期：</span><input id="qd" type="date" style="min-width:9em;width:auto;font-weight:700" aria-label="報價日期"></div>
+  <div class="brand">
+    <div id="lbox" class="lbox empty">
+      <img id="limg" alt="公司 LOGO" title="點擊更換 LOGO">
+      <button type="button" id="lbtn" class="lbtn np">＋<br>上傳 LOGO</button>
+      <button type="button" id="lrm" class="s lrm np" aria-label="移除 LOGO" title="移除 LOGO">✕</button>
+      <input id="lfile" type="file" accept="image/*" hidden>
+    </div>
+    <div>
+      <input id="ti" class="ti" value="工程估價單" aria-label="估價單標題">
+      <!-- 第一行：統編 + 聯絡電話 -->
+      <div class="hdr-line">
+        <div class="hdr-item"><span>統　　編：</span><input id="ct" placeholder="請輸入統編" aria-label="統編"></div>
+        <div class="hdr-item"><span>連絡電話：</span><input id="cph" placeholder="請輸入電話" aria-label="公司電話"></div>
+      </div>
+      <!-- 第二行：信箱 + 報價日期 -->
+      <div class="hdr-line">
+        <div class="hdr-item"><span>信　　箱：</span><input id="ce" placeholder="請輸入信箱" aria-label="公司信箱"></div>
+        <div class="date-box"><span>報價日期：</span><input id="qd" type="date" aria-label="報價日期"></div>
+      </div>
+    </div>
+  </div>
 </div>
 <div class="two">
-<div><b>客戶資料</b>
-<div class="f"><span>名　　稱：</span><input id="cn" placeholder="請輸入客戶名稱" aria-label="客戶名稱"></div>
-<div class="f"><span>連絡電話：</span><input id="clp" placeholder="請輸入電話" aria-label="客戶電話"></div>
-<div class="f"><span>信　　箱：</span><input id="cle" placeholder="請輸入信箱" aria-label="客戶信箱"></div></div>
-<div><b>場地規格</b>
-<div class="f"><span>場地尺寸：</span><input id="qdim" aria-label="場地尺寸"></div>
-<div class="f"><span>鐵架配置：</span><input id="qrk" aria-label="鐵架配置"></div>
-<div class="f"><span>定植孔數：</span><input id="qho" aria-label="定植孔數"></div></div>
+  <div><b>客戶資料</b>
+    <div class="f"><span>名　　稱：</span><input id="cn" placeholder="請輸入客戶名稱" aria-label="客戶名稱"></div>
+    <div class="f"><span>連絡電話：</span><input id="clp" placeholder="請輸入電話" aria-label="客戶電話"></div>
+    <div class="f"><span>信　　箱：</span><input id="cle" placeholder="請輸入信箱" aria-label="客戶信箱"></div>
+  </div>
+  <div><b>場地規格</b>
+    <div class="f"><span>場地尺寸：</span><input id="qdim" aria-label="場地尺寸"></div>
+    <div class="f" id="qrk-row"><span>鐵架配置：</span><input id="qrk" aria-label="鐵架配置"></div>
+    <div class="f"><span>定植孔數：</span><input id="qho" aria-label="定植孔數"></div>
+  </div>
 </div>
 <div class="tw"><table>
 <thead><tr><th class="c">項次</th><th>材料及規格</th><th class="r">數量</th><th class="c">單位</th><th class="r">單價</th><th class="r">複價 (NTD)</th></tr></thead>
 <tbody id="qb"></tbody></table></div>
 <div class="sum">
-<div class="nt"><b>備註事項</b> <button type="button" class="s np" id="nrs">還原預設</button>
-<div id="nts" contenteditable="true" role="textbox" aria-multiline="true" aria-label="備註事項，可編輯"></div></div>
-<div class="tt">
-<div><span>材料設備小計</span><span id="qm"></span></div>
-<div><span>施工與配管工資</span><span id="ql"></span></div>
-<div><span>營業稅 (<span id="qtl"></span>)</span><span id="qt"></span></div>
-<div class="g2"><span>總計 (NTD)</span><span id="qg"></span></div>
-</div></div>
+  <div class="nt"><b>備註事項</b> <button type="button" class="s np" id="nrs">還原預設</button>
+    <div id="nts" contenteditable="true" role="textbox" aria-multiline="true" aria-label="備註事項，可編輯"></div>
+  </div>
+  <div class="tt">
+    <div><span>材料設備小計</span><span id="qm"></span></div>
+    <div><span>施工與配管工資</span><span id="ql"></span></div>
+    <div><span>營業稅 (<span id="qtl"></span>)</span><span id="qt"></span></div>
+    <div class="g2"><span>總計 (NTD)</span><span id="qg"></span></div>
+  </div>
+</div>
 <div class="sig"><div>廠商簽章</div><div>客戶確認簽章</div></div>
 </div>
 </section>
@@ -165,223 +268,553 @@ esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'
 fmt=n=>'$'+Math.round(n).toLocaleString('zh-TW'),
 ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const setT=(id,v)=>{const e=$(id);if(e)e.textContent=v};
-const CFG={maint:.6,wall:.2,std:400,minCm:100,edge:20,litre:.35,layers:2,validDays:30};
-const K='hydroquant.v2:',KEYS=['pipe4m','coupling','rackSet','waterTank','chiller','controlBox','fittings','wireSupplies'];
-const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(K+k))??d}catch{return d}};
-const sv=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v));return true}catch{return false}};
-const saved=ld('prices',{}),prices={};
-KEYS.forEach(k=>prices[k]=Number.isFinite(saved[k])&&saved[k]>=0?saved[k]:0);
-const S={bom:[],dirty:false,snap:null,manual:false,sig:''};
-let tm;
-function toast(m){const b=$('toast');b.textContent=m;b.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>b.classList.remove('on'),3500)}
+const CFG={validDays:30};
 
-function read(){
-  const e=[],f=(id,n,lo,hi)=>{const v=parseFloat($(id).value);if(!(v>=lo&&v<=hi)){e.push(n+'需介於 '+lo+' 到 '+hi);return null}return v};
-  const p={L:f('L','場地長度',1.5,50),W:f('W','場地寬度',1,50),H:f('H','可用高度',1.5,6),rw:f('rw','鐵架寬度',0.5,1.5),aw:f('aw','走道寬度',0.5,1.2),pp:+$('pp').value,hs:+$('hs').value};
-  $('errs').textContent=e.join('；');
-  return e.length?null:p;
+// 公司資料與 LOGO 跨分頁共用（localStorage）
+const CO_KEY='hydroquant.shared.v1:';
+const ldCo=(k,d)=>{try{return JSON.parse(localStorage.getItem(CO_KEY+k))??d}catch{return d}};
+const svCo=(k,v)=>{try{localStorage.setItem(CO_KEY+k,JSON.stringify(v));return true}catch{return false}};
+
+// 分頁獨立工作區（sessionStorage + URL hash）
+if(!location.hash){
+  const rid='tab-'+Math.random().toString(36).slice(2,7);
+  try{history.replaceState(null,'','#'+rid)}catch{}
 }
-function calc(p){
-  const uw=Math.max(p.rw,p.W-CFG.wall),rec=Math.max(1,1+Math.floor((uw-p.rw)/(p.rw+p.aw)+1e-9));
-  let racks=rec;
-  if(S.manual)racks=Math.min(50,Math.max(1,parseInt($('rc').value)||1));else $('rc').value=rec;
-  $('hint').textContent=racks===rec?'符合空間建議':'空間建議 '+rec+' 組';
-  const layers=CFG.layers,STD=CFG.std,cm=Math.max(CFG.minCm,Math.round((p.L-CFG.maint)*100)),len=cm/100,runs=racks*layers*p.pp,full=Math.floor(cm/STD),rem=cm%STD;
-  let raw=runs*full,note='每支種植管 '+len+'m。';
-  if(rem){const per=Math.floor(STD/rem);raw+=Math.ceil(runs/per);
-    note+=full?'超過 4m：每支用 '+full+' 根整管加 '+rem+'cm 接管，以直通接頭連接。':'1 根 4m 管可裁 '+per+' 支。'}
-  else note+=full===1?'每支剛好 1 根整管。':'每支用 '+full+' 根整管接長，以直通接頭連接。';
-  const joints=runs*Math.max(0,full+(rem?1:0)-1);
-  const holes=runs*(Math.floor(Math.max(0,cm-CFG.edge)/p.hs)+1);
-  return{racks,layers,len,runs,raw,joints,holes,note,eff:Math.round(runs*cm/(raw*STD)*100),water:Math.max(100,Math.ceil(holes*CFG.litre/50)*50)};
+const WS_ID=(location.hash||'').replace('#','')||'default';
+const WS_KEY='hydroquant.ws.'+WS_ID+':';
+setT('wsBadge','方案分頁 #'+WS_ID.slice(-4));
+const svWs=(k,v)=>{try{sessionStorage.setItem(WS_KEY+k,JSON.stringify(v))}catch{}};
+const ldWs=(k,d)=>{try{return JSON.parse(sessionStorage.getItem(WS_KEY+k))??d}catch{return d}};
+
+function getPresetBOM(mode, params){
+  const my = ldCo('price', {});
+  return baseBOM(mode, params).map(x => ({...x, price: Number(my[mode+':'+x.key]) || 0}));
 }
-function prev(){
-  const p=read();
-  if(!p){['pr','pl','pn','ph'].forEach(i=>$(i).textContent='–');$('eff').textContent='';return null}
-  const m=calc(p);
-  $('pr').textContent=m.racks;$('pl').textContent=m.layers;$('pn').textContent=m.len;$('ph').textContent=m.holes;
-  $('eff').textContent='4 米管材利用率 '+m.eff+'%';
-  return{p,m};
+function baseBOM(mode, params){
+  if(mode==='hydro'){
+    const tc=params.tc||3;
+    return [
+      {key:'tower',cat:'核心設備',name:'直立式水耕塔',qty:tc,unit:'座'},
+      {key:'tank',cat:'核心設備',name:'不透光儲水水桶',qty:1,unit:'個'},
+      {key:'pump',cat:'動力設備',name:'抽水馬達',qty:1,unit:'台'},
+      {key:'plumb',cat:'水電工程',name:'水電材料',qty:1,unit:'式'},
+      {key:'ctrl',cat:'動力環控',name:'智慧控制箱（含循環定時器）',qty:1,unit:'組'},
+      {key:'gift',cat:'贈品耗材',name:'免費贈送菜苗、養液壹次',qty:1,unit:'套'}
+    ];
+  } else {
+    const rc=params.rc||1;
+    const bed=params.bed||2;
+    return [
+      {key:'fishTank',cat:'核心設備',name:'耐酸鹼塑膠魚缸(黑)',qty:rc,unit:'個'},
+      {key:'rack',cat:'結構支架',name:'防水冷軋鋼板組合架',qty:rc,unit:'組'},
+      {key:'bed',cat:'種植模組',name:'水耕塑膠床',qty:rc*bed,unit:'個'},
+      {key:'board',cat:'種植模組',name:'水耕定植板',qty:rc*bed,unit:'片'},
+      {key:'light',cat:'照明設備',name:'全光補植物燈',qty:rc*bed,unit:'組'},
+      {key:'filterBox',cat:'過濾系統',name:'塑膠過濾盒',qty:3*rc,unit:'個'},
+      {key:'airPump',cat:'動力設備',name:'打氣機(雙孔)',qty:rc,unit:'台'},
+      {key:'plumb',cat:'水電工程',name:'水電材料',qty:1,unit:'式'},
+      {key:'filterMedia',cat:'過濾系統',name:'濾材含生化棉',qty:rc,unit:'組'},
+      {key:'ctrl',cat:'動力環控',name:'智慧控制箱(含定時器)',qty:1,unit:'組'},
+      {key:'fan',cat:'環境控制',name:'散熱風扇',qty:2*rc,unit:'台'},
+      {key:'pump',cat:'動力設備',name:'抽水馬達',qty:rc,unit:'台'},
+      {key:'gift',cat:'贈品耗材',name:'免費贈送菜苗壹批',qty:1,unit:'式'}
+    ];
+  }
 }
-const auto=(p,m)=>[
-  ['pipe4m','主體管材','水耕種植管',m.raw,'根'],
-  ...(m.joints?[['coupling','主體管材','直通接頭（種植管接長用）',m.joints,'個']]:[]),
-  ['rackSet','結構支架','水耕層架組',m.racks,'組'],
-  ['waterTank','核心設備','不透光循環儲水桶（含浮球補水閥）',1,'座'],
-  ['chiller','核心設備','恆溫製冷機（純鈦盤管）',1,'台'],
-  ['controlBox','動力環控','智慧控制箱（含變頻水泵、循環定時器）',1,'組'],
-  ['fittings','給排水件','給排水管件及閥類',m.runs,'套'],
-  ['wireSupplies','電線耗材','電線耗材（電源線、配線輔料）',1,'式']
-].map(([key,cat,name,qty,unit])=>({key,cat,name,qty,unit,price:prices[key]}));
+
+const NOTE_DEF_HYDRO=[
+  '1. 報價效期：自報價日起 '+CFG.validDays+' 日，至 {{vu}}。',
+  '2. 稅務說明：{{tax}}',
+  '3. 此報價不含層架、裝潢、觀葉植物和活體魚。',
+  '4. 交貨與安裝：報價含基本運費及現場組裝定位（限一樓或電梯可達之樓層，無電梯搬運費另計）。',
+  '5. 保固條款：自驗收合格日起算，定時器、電線耗材享非人為損壞保固 2 個月；消耗品，以及天災、人為操作不當不在保固範圍內。',
+  '6. 此報價單不含制冷機，高溫無空調環境建議加購製冷機 AL-300 系列，價格 $7,500 另計。',
+  '7. 110V 電源與水源由業主提供。',
+  '8. 付款方式：確認訂購後支付 40% 訂金，餘款 60% 於驗收完成並開立發票後 30 日內結清。'
+];
+const NOTE_DEF_AQUA=[
+  '1. 報價效期：自報價日起 '+CFG.validDays+' 日，至 {{vu}}。',
+  '2. 稅務說明：{{tax}}',
+  '3. 此報價含整組層架，不含裝潢、觀葉植物和活體魚。',
+  '4. 交貨與安裝：報價含基本運費及現場組裝定位（限一樓或電梯可達之樓層，無電梯搬運費另計）。',
+  '5. 保固條款：自驗收合格日起算，組合架結構享非人為損壞保固 1 年，全光譜植物燈、定時器、散熱風扇、電線耗材享非人為損壞保固２個月；生化棉、濾材等消耗品，以及天災、人為操作不當不在保固範圍內。',
+  '6. 此報價單不含制冷機，高溫無空調環境建議加購製冷機AL-1000，價格$11000 另計。',
+  '7. 110V 電源與水源由業主提供。',
+  '8. 魚菜共生剛組好建議先循環１～２週，養菌完成後再放入魚群。',
+  '9. 付款方式：確認訂購後支付 40% 訂金，餘款 60% 於驗收完成並開立發票後 30 日內結清。'
+];
+
+const S = ldWs('state', {
+  mode: 'hydro',
+  params: { L: 2.0, W: 1.5, H: 2.2, tc: 3, th: 24, rc: 1, bed: 2, ah: 12 },
+  bom: [],
+  lab: Number(ldCo('lab', 0)) || 0,
+  mk: 0,
+  tx: 0.05,
+  spec: { qdim: '', qrk: '', qho: '', touched: false },
+  client: { cn: '', clp: '', cle: '', qd: '' },
+  notes: null,
+  step: 1
+});
+
+function saveState(){ svWs('state', S); }
+
+let tm;
+function toast(m){const b=$('toast');b.textContent=m;b.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>b.classList.remove('on'),3200)}
+
+function syncModeUI(){
+  const isHydro = S.mode === 'hydro';
+  $('mc-hydro').classList.toggle('active', isHydro);
+  $('mc-aqua').classList.toggle('active', !isHydro);
+  document.querySelector('input[name="mode"][value="'+S.mode+'"]').checked = true;
+  $('g-hydro').hidden = !isHydro;
+  $('g-aqua').hidden = isHydro;
+  $('qrk-row').style.display = isHydro ? 'none' : 'flex';
+  setT('pm', isHydro ? '純水耕（直立塔）' : '魚菜共生');
+  setT('stat-unit-lbl', isHydro ? '水耕塔座數' : '組合架組數');
+}
+
+function readParams(){
+  const L=parseFloat($('L').value)||0, W=parseFloat($('W').value)||0, H=parseFloat($('H').value)||0;
+  const bad = [];
+  const int = id => {
+    const el = $(id), v = parseInt(el.value) || 1, r = Math.min(+el.max, Math.max(1, v));
+    if(el.value !== '' && +el.value !== r) bad.push(el.labels[0].textContent + ' 請填 1–' + el.max + ' 的整數，目前以 ' + r + ' 計算');
+    return r;
+  };
+  const tc=int('tc'), th=int('th'), rc=int('rc'), bed=int('bed'), ah=int('ah');
+  if(L<=0 || W<=0 || H<=0) bad.push('場地長、寬、高需大於 0');
+  setT('errs', bad.join('；'));
+  S.params = {L,W,H,tc,th,rc,bed,ah};
+  const holes = S.mode === 'hydro' ? tc * th : rc * bed * ah;
+  setT('pu', S.mode === 'hydro' ? tc + ' 座' : rc + ' 組');
+  setT('ph', holes + ' 孔');
+  saveState();
+  return holes;
+}
+
+function loadParamsToInputs(){
+  const p = S.params;
+  $('L').value = p.L; $('W').value = p.W; $('H').value = p.H;
+  $('tc').value = p.tc; $('th').value = p.th;
+  $('rc').value = p.rc; $('bed').value = p.bed; $('ah').value = p.ah;
+  $('lab').value = S.lab; $('mk').value = S.mk; $('tx').value = S.tx;
+  $('cn').value = S.client.cn || '';
+  $('clp').value = S.client.clp || '';
+  $('cle').value = S.client.cle || '';
+  $('qd').value = S.client.qd || ymd(new Date());
+}
+
+function initNotesIfEmpty(){
+  if(!Array.isArray(S.notes) || !S.notes.length){
+    S.notes = (S.mode === 'hydro' ? NOTE_DEF_HYDRO : NOTE_DEF_AQUA).slice();
+  }
+}
+
+function calcAutoSpec(){
+  const p = S.params;
+  const holes = S.mode === 'hydro' ? p.tc * p.th : p.rc * p.bed * p.ah;
+  return {
+    qdim: p.L + 'm長 × ' + p.W + 'm寬 × ' + p.H + 'm高',
+    qrk: S.mode === 'hydro' ? '' : (p.rc + ' 組（含 ' + (p.rc * p.bed) + ' 個塑膠床）'),
+    qho: holes + ' 孔'
+  };
+}
 
 function go(n){
-  if(n>1){
-    const r=prev();
-    if(!r){toast('請先修正步驟一的欄位');return go(1)}
-    const sig=JSON.stringify(r);
-    if(!S.bom.length||sig!==S.sig){
-      if(S.bom.length&&S.dirty&&!confirm('尺寸已變更。重算會覆蓋你手動修改的數量與名稱（自訂項目會保留）。要重算嗎？')){toast('已保留原內容，未重算。可把場地欄位改回原值');return go(1)}
-      S.bom=auto(r.p,r.m).concat(S.bom.filter(x=>x.custom));S.snap=r;S.sig=sig;S.dirty=false;
-    }
+  readParams();
+  if(n > 1 && !S.bom.length){
+    S.bom = getPresetBOM(S.mode, S.params);
   }
-  [1,2,3].forEach(i=>$('s'+i).hidden=i!==n);
-  document.querySelectorAll('nav button').forEach((b,i)=>{b.setAttribute('aria-current',i+1===n?'step':'false');b.classList.toggle('done',i+1<n)});
-  if(n===2)renderBOM();
-  if(n===3){renderQuote();const z=S.bom.filter(x=>!x.price).length;if(z)toast('有 '+z+' 項單價為 $0，請確認')}
-  scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  S.bom.forEach(x => { x.qty = Math.max(0, Number(x.qty) || 0); x.price = Math.max(0, Number(x.price) || 0); });
+  S.step = n;
+  saveState();
+  [1,2,3].forEach(i => $('s'+i).hidden = i !== n);
+  document.querySelectorAll('nav button').forEach((b,i) => {
+    b.setAttribute('aria-current', i+1 === n ? 'step' : 'false');
+    b.classList.toggle('done', i+1 < n);
+  });
+  if(n === 2) renderBOM();
+  if(n === 3) { initNotesIfEmpty(); buildNotes(); renderQuote(); if(S.bom.some(x => x.key !== 'gift' && !x.price)) toast('注意：有品項單價是 0'); }
+  scrollTo({top:0, behavior:'smooth'});
 }
+
 function renderBOM(){
-  $('bb').innerHTML=S.bom.map((x,i)=>`<tr><td>${esc(x.cat)}</td>
-<td><input data-i="${i}" data-f="name" aria-label="材料規格" placeholder="請輸入材料規格" value="${esc(x.name)}"></td>
-<td class="r" style="white-space:nowrap"><button class="s" data-a="-" data-i="${i}" aria-label="減少數量">−</button> <input class="q" type="number" min="0" step="1" inputmode="decimal" data-i="${i}" data-f="qty" aria-label="數量" value="${x.qty}"> <button class="s" data-a="+" data-i="${i}" aria-label="增加數量">＋</button></td>
-<td><input class="u" data-i="${i}" data-f="unit" aria-label="單位" value="${esc(x.unit)}"></td>
-<td class="r"><input class="q" type="number" min="0" step="10" inputmode="numeric" data-i="${i}" data-f="price" aria-label="單價" value="${x.price}"></td>
-<td class="r" id="sub${i}">${fmt(x.qty*x.price)}</td>
-<td><button class="s np" data-a="x" data-i="${i}" aria-label="刪除此項目">✕</button></td></tr>`).join('');
-  const m=S.snap.m;
-  $('en').innerHTML='<b>裁切分析：</b>'+esc(m.note)+' 總定植 <b>'+m.holes+'</b> 株，建議儲水桶有效水量 <b>'+m.water+'</b> 公升，水泵建議運轉 15 分、休眠 15 分間歇循環。';
+  $('bb').innerHTML = S.bom.map((x,i) => `<tr>
+    <td>${esc(x.cat)}</td>
+    <td><input data-i="${i}" data-f="name" aria-label="材料規格" placeholder="請輸入材料規格" value="${esc(x.name)}"></td>
+    <td class="r" style="white-space:nowrap">
+      <button class="s" data-a="-" data-i="${i}" aria-label="減少數量">−</button>
+      <input class="q" type="number" min="0" step="1" inputmode="decimal" data-i="${i}" data-f="qty" aria-label="數量" value="${x.qty}">
+      <button class="s" data-a="+" data-i="${i}" aria-label="增加數量">＋</button>
+    </td>
+    <td class="c"><input class="u" data-i="${i}" data-f="unit" aria-label="單位" value="${esc(x.unit)}"></td>
+    <td class="r"><input class="q" type="number" min="0" step="10" inputmode="numeric" data-i="${i}" data-f="price" aria-label="單價" value="${x.price}"></td>
+    <td class="r" id="sub${i}">${fmt(x.qty*x.price)}</td>
+    <td class="c"><button class="s np" data-a="x" data-i="${i}" aria-label="刪除此項目">✕</button></td>
+  </tr>`).join('');
+  const label = S.mode === 'hydro' ? '純水耕（直立水耕塔，無架子）' : '魚菜共生（含防水冷軋鋼板組合架）';
+  $('en').innerHTML = `<b>目前模式：</b>${label}。此分頁共有 <b>${S.bom.length}</b> 項材料。`;
   tot();
 }
+
 function tot(){
-  const mk=Math.max(0,parseFloat($('mk').value)||0)/100,rate=+$('tx').value,lab=Math.max(0,parseFloat($('lab').value)||0);
-  const cost=S.bom.reduce((a,x)=>a+x.qty*x.price,0);
-  const rows=S.bom.map(x=>{const up=Math.round(x.price*(1+mk));return{...x,up,sub:x.qty*up}});
-  const mat=rows.reduce((a,r)=>a+r.sub,0),pre=mat+lab,tax=Math.round(pre*rate);
-  $('cost').textContent=fmt(cost);$('grand').textContent=fmt(pre+tax);
-  return{rows,mat,lab,rate,tax,grand:pre+tax};
+  const mk = Math.max(0, parseFloat($('mk').value)||0) / 100;
+  const rate = +$('tx').value;
+  const lab = Math.max(0, parseFloat($('lab').value)||0);
+  S.mk = mk * 100; S.tx = rate; S.lab = lab;
+  saveState();
+  const cost = S.bom.reduce((a,x) => a + x.qty * x.price, 0);
+  const rows = S.bom.map(x => { const up = Math.round(x.price * (1 + mk)); return {...x, up, sub: Math.round(x.qty * up)}; });
+  const mat = rows.reduce((a,r) => a + r.sub, 0), pre = mat + lab, tax = Math.round(pre * rate);
+  setT('cost', fmt(cost));
+  setT('grand', fmt(pre + tax));
+  return {rows, mat, lab, rate, tax, grand: pre + tax};
 }
+
 function updVu(){
-  const v=$('qd').value;if(!v)return;
-  const d=new Date(v+'T00:00:00');
-  if(!isNaN(d)){d.setDate(d.getDate()+CFG.validDays);setT('vu',ymd(d))}
+  const v = $('qd').value;
+  if(!v) return;
+  S.client.qd = v; saveState();
+  const d = new Date(v + 'T00:00:00');
+  if(!isNaN(d)){ d.setDate(d.getDate() + CFG.validDays); setT('vu', ymd(d)); }
 }
-function updDate(){
-  const q=$('qd');
-  if(!q.value)q.value=ymd(new Date());
-  updVu();
-}
+
 function renderQuote(){
-  const{p,m}=S.snap,t=tot();
-  updDate();
-  $('qdim').value=p.L+'m長× '+p.W+'m寬× '+p.H+'m高';
-  $('qrk').value=m.racks+' 組 × '+m.layers+' 層';$('qho').value=m.holes+' 孔';
-  $('qb').innerHTML=t.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td><input data-i="${i}" aria-label="材料及規格" value="${esc(r.name)}"></td><td class="r">${r.qty}</td><td class="c">${esc(r.unit)}</td><td class="r">${fmt(r.up)}</td><td class="r">${fmt(r.sub)}</td></tr>`).join('');
-  const pct=Math.round(t.rate*100)+'%';
-  $('qm').textContent=fmt(t.mat);$('ql').textContent=fmt(t.lab);$('qt').textContent=fmt(t.tax);$('qtl').textContent=pct;$('qg').textContent=fmt(t.grand);
-  setT('taxnote',t.rate?'營業稅 '+pct+' 已計入總計金額，可開立三聯式統一發票供貴單位核銷。':'以上報價為未稅價，營業稅另計，可開立三聯式統一發票供貴單位核銷。');
+  const t = tot();
+  if(!$('qd').value) $('qd').value = S.client.qd || ymd(new Date());
+  updVu();
+
+  const autoSpec = calcAutoSpec();
+  if(!S.spec.touched){
+    S.spec.qdim = autoSpec.qdim;
+    S.spec.qrk = autoSpec.qrk;
+    S.spec.qho = autoSpec.qho;
+    saveState();
+  }
+  $('qdim').value = S.spec.qdim;
+  $('qrk').value = S.spec.qrk;
+  $('qho').value = S.spec.qho;
+
+  $('qb').innerHTML = t.rows.map((r,i) => `<tr>
+    <td class="c">${i+1}</td>
+    <td><input data-i="${i}" data-f="name" aria-label="材料及規格" value="${esc(r.name)}"></td>
+    <td class="r">${r.qty}</td>
+    <td class="c"><input class="qu" data-i="${i}" data-f="unit" aria-label="單位" value="${esc(r.unit)}"></td>
+    <td class="r">${fmt(r.up)}</td>
+    <td class="r">${fmt(r.sub)}</td>
+  </tr>`).join('');
+
+  const pct = Math.round(t.rate * 100) + '%';
+  setT('qm', fmt(t.mat)); setT('ql', fmt(t.lab)); setT('qt', fmt(t.tax)); setT('qtl', pct); setT('qg', fmt(t.grand));
+  setT('taxnote', t.rate ? '營業稅 '+pct+' 已計入總計金額，可開立三聯式統一發票供貴單位核銷。' : '以上報價為未稅價，營業稅另計，可開立三聯式統一發票供貴單位核銷。');
 }
 
-// 事件
-document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)go(+b.dataset.s)});
-['L','H','pp','hs'].forEach(id=>$(id).addEventListener('input',prev));
-['W','rw','aw'].forEach(id=>$(id).addEventListener('input',()=>{S.manual=false;prev()}));
-$('rc').addEventListener('input',()=>{S.manual=true;prev()});
-['lab','mk','tx'].forEach(id=>$(id).addEventListener('input',tot));
-function bbEdit(e,fin){
-  const t=e.target,f=t.dataset.f;if(!f)return;const i=+t.dataset.i,x=S.bom[i];if(!x)return;
-  if(f==='name'||f==='unit')x[f]=t.value;
-  else{x[f]=Math.max(0,parseFloat(t.value)||0);if(fin)t.value=x[f];if(f==='price'&&!x.custom){prices[x.key]=x[f];sv('prices',prices)}}
-  if(f!=='price')S.dirty=true;
-  $('sub'+i).textContent=fmt(x.qty*x.price);tot();
-}
-$('bb').addEventListener('input',e=>bbEdit(e,false));
-$('bb').addEventListener('change',e=>bbEdit(e,true));
-$('bb').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
-  if(a==='x'){if(S.bom.length<2)return toast('至少保留一項');S.bom.splice(i,1);S.dirty=true;renderBOM();$('add').focus();return}
-  const x=S.bom[i];x.qty=Math.max(0,x.qty+(a==='+'?1:-1));S.dirty=true;
-  const q=$('bb').querySelector('input[data-f="qty"][data-i="'+i+'"]');if(q)q.value=x.qty;
-  $('sub'+i).textContent=fmt(x.qty*x.price);tot();
+// 事件綁定
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-s]');
+  if(b) go(+b.dataset.s);
 });
-$('add').onclick=()=>{S.bom.push({key:'c'+Date.now(),cat:'自訂項目',name:'',qty:1,unit:'式',price:0,custom:true});renderBOM();
-  const r=$('bb').lastElementChild;r&&r.querySelector('input').focus()};
-$('qb').addEventListener('input',e=>{const t=e.target,x=S.bom[+t.dataset.i];if(t.dataset.i===undefined||!x)return;x.name=t.value;S.dirty=true});
-$('qd').addEventListener('input',updVu);$('qd').addEventListener('change',updDate);
-const CO=['ct','cph','ce','ti'],co=ld('co',{});
-CO.forEach(id=>{if(typeof co[id]==='string'&&co[id])$(id).value=co[id];$(id).addEventListener('input',()=>{const o={};CO.forEach(k=>o[k]=$(k).value);sv('co',o)})});
 
-function renderLogo(src){
-  const b=$('lbox'),img=$('limg');
-  if(src){img.src=src;b.classList.remove('empty')}
-  else{img.removeAttribute('src');b.classList.add('empty')}
+document.querySelectorAll('input[name="mode"]').forEach(r => {
+  r.addEventListener('change', () => {
+    const newMode = r.value;
+    if(newMode === S.mode) return;
+    if(S.bom.length && !confirm('切換模式會重設材料品項與備註，確定嗎？')) { syncModeUI(); return; }
+    S.mode = newMode;
+    S.bom = getPresetBOM(S.mode, S.params);
+    S.spec.touched = false;
+    S.notes = (S.mode === 'hydro' ? NOTE_DEF_HYDRO : NOTE_DEF_AQUA).slice();
+    saveState();
+    syncModeUI();
+    readParams();
+    toast('已切換為「' + (newMode === 'hydro' ? '純水耕（無架子）' : '魚菜共生') + '」並載入預設品項');
+  });
+});
+
+['L','W','H','tc','th','rc','bed','ah'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    const old = getPresetBOM(S.mode, S.params);
+    S.spec.touched = false;
+    readParams();
+    // 只更新預設數量真的有變的品項，保留手動修改
+    getPresetBOM(S.mode, S.params).forEach((n, i) => {
+      const x = S.bom.find(b => b.key === n.key);
+      if(x && n.qty !== old[i].qty) x.qty = n.qty;
+    });
+    saveState();
+  });
+});
+
+['lab','mk','tx'].forEach(id => $(id).addEventListener('input', tot));
+
+$('newTabBtn').onclick = () => {
+  const newId = 'tab-' + Math.random().toString(36).slice(2,7);
+  const url = location.href.split('#')[0] + '#' + newId;
+  window.open(url, '_blank', 'noopener');
+};
+
+$('savePrice').onclick = () => {
+  const my = ldCo('price', {});
+  S.bom.forEach(x => { if(!/^c\d/.test(x.key)) my[S.mode+':'+x.key] = x.price; });
+  const ok = svCo('price', my) && svCo('lab', S.lab);
+  toast(ok ? '已把單價和工資存在這台裝置' : '存檔失敗');
+};
+
+$('resetBom').onclick = () => {
+  S.bom = getPresetBOM(S.mode, S.params);
+  saveState();
+  renderBOM();
+  toast('已重設為目前模式的預設品項');
+};
+
+function bbEdit(e, fin){
+  const t = e.target, f = t.dataset.f;
+  if(!f) return;
+  const i = +t.dataset.i, x = S.bom[i];
+  if(!x) return;
+  if(f === 'name' || f === 'unit') x[f] = t.value;
+  else {
+    x[f] = Math.max(0, parseFloat(t.value)||0);
+    if(fin) t.value = x[f];
+  }
+  saveState();
+  $('sub'+i).textContent = fmt(x.qty * x.price);
+  tot();
 }
-$('lbtn').onclick=$('limg').onclick=()=>$('lfile').click();
-$('lrm').onclick=()=>{renderLogo('');sv('logo','');$('lfile').value='';toast('已移除 LOGO')};
-$('lfile').addEventListener('change',e=>{
-  const file=e.target.files&&e.target.files[0];if(!file)return;
-  const rd=new FileReader();
-  rd.onload=()=>{
-    const img=new Image();
-    img.onload=()=>{
-      const iw=img.naturalWidth||300,ih=img.naturalHeight||150,max=320,sc=Math.min(1,max/Math.max(iw,ih));
-      const c=document.createElement('canvas');
-      c.width=Math.max(1,Math.round(iw*sc));c.height=Math.max(1,Math.round(ih*sc));
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      const url=c.toDataURL('image/png');
-      renderLogo(url);toast(sv('logo',url)?'已更新公司 LOGO':'LOGO 已套用，但瀏覽器空間不足，重新整理後會消失');
+$('bb').addEventListener('input', e => bbEdit(e, false));
+$('bb').addEventListener('change', e => bbEdit(e, true));
+$('bb').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const i = +b.dataset.i, a = b.dataset.a;
+  if(a === 'x'){
+    if(S.bom.length < 2) return toast('至少保留一項');
+    S.bom.splice(i, 1); saveState(); renderBOM(); return;
+  }
+  const x = S.bom[i];
+  x.qty = Math.max(0, x.qty + (a === '+' ? 1 : -1));
+  saveState();
+  const q = $('bb').querySelector('input[data-f="qty"][data-i="'+i+'"]');
+  if(q) q.value = x.qty;
+  $('sub'+i).textContent = fmt(x.qty * x.price);
+  tot();
+});
+$('add').onclick = () => {
+  S.bom.push({key:'c'+Date.now(), cat:'自訂項目', name:'', qty:1, unit:'式', price:0});
+  saveState(); renderBOM();
+  const r = $('bb').lastElementChild; r && r.querySelector('input').focus();
+};
+
+$('qb').addEventListener('input', e => {
+  const t = e.target, f = t.dataset.f, i = +t.dataset.i;
+  if(!f || !S.bom[i]) return;
+  S.bom[i][f] = t.value;
+  saveState();
+});
+
+['qdim','qrk','qho'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    S.spec[id] = $(id).value;
+    S.spec.touched = true;
+    saveState();
+  });
+});
+
+['cn','clp','cle'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    S.client[id] = $(id).value;
+    saveState();
+  });
+});
+$('qd').addEventListener('input', updVu);
+$('qd').addEventListener('change', updVu);
+
+// 公司資料（跨分頁共用）
+const CO = ['ct','cph','ce','ti'], co = ldCo('co', {});
+CO.forEach(id => {
+  if(typeof co[id] === 'string' && co[id]) $(id).value = co[id];
+  $(id).addEventListener('input', () => {
+    const o = {}; CO.forEach(k => o[k] = $(k).value); svCo('co', o);
+  });
+});
+
+// 分頁標題跟著表頭，另存 PDF 的預設檔名會用它
+const syncTitle = () => { document.title = safeFileName($('ti').value); };
+$('ti').addEventListener('input', syncTitle);
+
+// 公司 LOGO（跨分頁共用，強化資安格式驗證）
+const isValidLogoUrl = s => typeof s === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(s);
+function renderLogo(src){
+  const b = $('lbox'), img = $('limg');
+  if(isValidLogoUrl(src)){ img.src = src; b.classList.remove('empty'); }
+  else { img.removeAttribute('src'); b.classList.add('empty'); }
+}
+$('lbtn').onclick = $('limg').onclick = () => $('lfile').click();
+$('lrm').onclick = () => { renderLogo(''); svCo('logo', ''); $('lfile').value = ''; toast('已移除 LOGO'); };
+$('lfile').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const iw = img.naturalWidth || 300, ih = img.naturalHeight || 150, max = 320, sc = Math.min(1, max / Math.max(iw, ih));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      renderLogo(url);
+      toast(svCo('logo', url) ? '已更新公司 LOGO' : 'LOGO 已套用（本機空間不足，重整後可能遺失）');
     };
-    img.onerror=()=>toast('無法讀取圖片，請確認檔案格式');
-    img.src=rd.result;
+    img.onerror = () => toast('無法讀取圖片，請確認檔案格式');
+    img.src = rd.result;
   };
   rd.readAsDataURL(file);
 });
-{const lg=ld('logo','');renderLogo(typeof lg==='string'&&lg.startsWith('data:image/')?lg:'')}
+renderLogo(ldCo('logo', ''));
 
-$('prt').onclick=()=>{
-  const miss=[['ct','統編'],['cph','公司電話'],['ce','公司信箱'],['cn','客戶名稱']].filter(([id])=>!$(id).value.trim()).map(x=>x[1]);
-  if(miss.length&&!confirm('尚未填寫：'+miss.join('、')+'。仍要列印嗎？'))return;
-  print();
-};
-const cs=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-$('csv').onclick=()=>{
-  const t=tot(),L=['項次,類別,材料及規格,數量,單位,單價(NTD),複價(NTD)'];
-  t.rows.forEach((r,i)=>L.push([i+1,cs(r.cat),cs(r.name),r.qty,cs(r.unit),r.up,r.sub].join(',')));
-  L.push(',,,,,材料設備小計,'+t.mat,',,,,,施工與配管工資,'+t.lab,',,,,,營業稅,'+t.tax,',,,,,總計金額,'+t.grand);
-  const nt=notesText();if(nt.length){L.push('',cs('備註事項'));nt.forEach(x=>L.push(cs(x)))}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  a.download='估價單_'+$('qd').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已下載 CSV');
-};
-$('cpy').onclick=async()=>{
-  const t=tot();
-  let s='【'+$('ti').value+'】\n統編：'+$('ct').value+'｜電話：'+$('cph').value+'｜信箱：'+$('ce').value+'\n報價日期：'+$('qd').value+'\n客戶：'+$('cn').value+'\n場地：'+$('qdim').value+'\n----------------\n';
-  t.rows.forEach((r,i)=>s+=(i+1)+'. '+r.name+'\n   '+r.qty+r.unit+' × '+fmt(r.up)+' = '+fmt(r.sub)+'\n');
-  s+='----------------\n材料設備小計：'+fmt(t.mat)+'\n施工與配管工資：'+fmt(t.lab)+'\n營業稅：'+fmt(t.tax)+'\n總計：'+fmt(t.grand)+' NTD';
-  const nt=notesText();if(nt.length)s+='\n----------------\n備註事項：\n'+nt.join('\n');
-  const legacy=()=>{const ta=document.createElement('textarea');ta.value=s;ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok};
-  let ok=false;
-  if(navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(s);ok=true}catch{}}
-  if(!ok){try{ok=legacy()}catch{}}
-  toast(ok?'已複製文字報價單':'複製失敗，請改用匯出 CSV 或列印');
+// 列印 / PDF
+$('prt').onclick = () => print();
+
+// 匯出 CSV
+const cs = v => { let s = String(v); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+const safeFileName = (s, fb='估價單') => (String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim() || fb);
+$('csv').onclick = () => {
+  const t = tot(), L = ['項次,類別,材料及規格,數量,單位,單價(NTD),複價(NTD)'];
+  t.rows.forEach((r,i) => L.push([i+1, cs(r.cat), cs(r.name), r.qty, cs(r.unit), r.up, r.sub].join(',')));
+  L.push(',,,,,材料設備小計,'+t.mat, ',,,,,施工與配管工資,'+t.lab, ',,,,,營業稅,'+t.tax, ',,,,,總計金額,'+t.grand);
+  const nt = notesText(); if(nt.length){ L.push('', cs('備註事項')); nt.forEach(x => L.push(cs(x))); }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF'+L.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = safeFileName($('ti').value) + '.csv';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('已下載 CSV');
 };
 
-// 備註（可編輯、會存在瀏覽器；{{vu}}、{{tax}} 由系統自動填入）
-const NOTE_DEF=[
-  '1. 報價效期：自報價日起 '+CFG.validDays+' 日，至 {{vu}}。',
-  '2. 稅務說明：{{tax}}',
-  '3. 交貨與安裝：報價含基本運費及現場組裝定位（限一樓或電梯可達之樓層，無電梯搬運費另計）。',
-  '4. 保固條款：自驗收合格日起算，架體結構及循環馬達享非人為損壞保固 1 年；電線耗材、營養液等消耗品，以及天災、人為操作不當不在保固範圍內。',
-  '5. 付款方式：確認訂購後支付 40% 訂金，餘款 60% 於驗收完成並開立發票後 30 日內結清。'
-];
-let notes=ld('notes',null);
-if(!Array.isArray(notes)||!notes.length||!notes.every(x=>typeof x==='string'))notes=NOTE_DEF.slice();
-const textLines=root=>Array.from(root.childNodes).map(n=>n.textContent.trim()).filter(Boolean);
-const notesText=()=>textLines($('nts'));
-function buildNotes(){$('nts').innerHTML=notes.map(l=>'<p>'+esc(l).replace('{{vu}}','<span id="vu"></span>').replace('{{tax}}','<span id="taxnote"></span>')+'</p>').join('')}
-function readNotes(){const c=$('nts').cloneNode(true),r=(id,tok)=>{const e=c.querySelector('#'+id);if(e)e.replaceWith(tok)};r('vu','{{vu}}');r('taxnote','{{tax}}');return textLines(c)}
-$('nts').addEventListener('input',()=>{notes=readNotes();sv('notes',notes)});
-$('nts').addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
-$('nrs').onclick=()=>{if(!confirm('還原預設備註？目前的修改會消失。'))return;notes=NOTE_DEF.slice();sv('notes',notes);buildNotes();renderQuote()};
+// 複製文字報價單
+$('cpy').onclick = async () => {
+  const t = tot();
+  let s = '【'+$('ti').value+'】\n統編：'+$('ct').value+'｜電話：'+$('cph').value+'｜信箱：'+$('ce').value+'\n報價日期：'+$('qd').value+'\n客戶：'+$('cn').value+'\n場地：'+$('qdim').value+'\n定植孔數：'+$('qho').value+'\n----------------\n';
+  t.rows.forEach((r,i) => s += (i+1)+'. '+r.name+'\n   '+r.qty+r.unit+' × '+fmt(r.up)+' = '+fmt(r.sub)+'\n');
+  s += '----------------\n材料設備小計：'+fmt(t.mat)+'\n施工與配管工資：'+fmt(t.lab)+'\n營業稅：'+fmt(t.tax)+'\n總計：'+fmt(t.grand)+' NTD';
+  const nt = notesText(); if(nt.length) s += '\n----------------\n備註事項：\n' + nt.join('\n');
+  try { await navigator.clipboard.writeText(s); toast('已複製文字報價單'); }
+  catch { toast('複製失敗，請改用匯出 CSV 或列印'); }
+};
 
-// 列印：輸入框改成可換行的文字，並設定 PDF 檔名
-let oldTitle='';
-function printMirror(on){
-  document.querySelectorAll('.doc .pv').forEach(e=>e.remove());
-  if(on)document.querySelectorAll('.doc .two input,.doc #qb input').forEach(i=>{const d=document.createElement('div');d.className='pv '+i.className;d.style.cssText=i.style.cssText;d.textContent=i.value;i.after(d)});
+// 備註管理
+const textLines = root => Array.from(root.childNodes).map(n => n.textContent.trim()).filter(Boolean);
+const notesText = () => textLines($('nts'));
+function buildNotes(){
+  initNotesIfEmpty();
+  $('nts').innerHTML = S.notes.map(l => '<p>'+esc(l).replace('{{vu}}','<span id="vu"></span>').replace('{{tax}}','<span id="taxnote"></span>')+'</p>').join('');
 }
-addEventListener('beforeprint',()=>{printMirror(true);oldTitle=document.title;const n=($('cn').value||'客戶').replace(/[\\/:*?"<>|]/g,'').trim();document.title='估價單_'+n+'_'+$('qd').value});
-addEventListener('afterprint',()=>{printMirror(false);if(oldTitle)document.title=oldTitle});
+function readNotes(){
+  const c = $('nts').cloneNode(true);
+  const vu = c.querySelector('#vu'); if(vu) vu.replaceWith('{{vu}}');
+  const tn = c.querySelector('#taxnote'); if(tn) tn.replaceWith('{{tax}}');
+  return textLines(c);
+}
+$('nts').addEventListener('input', () => { S.notes = readNotes(); saveState(); });
+$('nts').addEventListener('paste', e => {
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData||window.clipboardData).getData('text/plain'));
+});
+$('nrs').onclick = () => {
+  S.notes = (S.mode === 'hydro' ? NOTE_DEF_HYDRO : NOTE_DEF_AQUA).slice();
+  saveState(); buildNotes(); renderQuote();
+  toast('已還原目前模式的預設備註');
+};
 
-document.addEventListener('DOMContentLoaded',()=>{buildNotes();prev();go(1)});
+// 列印鏡像
+let oldTitle = '';
+function printMirror(on){
+  document.querySelectorAll('.doc .pv').forEach(e => e.remove());
+  if(on){
+    document.querySelectorAll('.doc #ti,.doc #ct,.doc #cph,.doc #ce,.doc .two input,.doc #qb input').forEach(i => {
+      const d = document.createElement('div');
+      d.className = 'pv ' + i.className;
+      d.style.cssText = i.style.cssText;
+      d.textContent = i.value;
+      i.after(d);
+    });
+  }
+}
+addEventListener('beforeprint', () => {
+  printMirror(true);
+  oldTitle = document.title;
+  document.title = safeFileName($('ti').value);
+});
+addEventListener('afterprint', () => {
+  printMirror(false);
+  if(oldTitle) document.title = oldTitle;
+});
+
+// 本機暫存方案（存於 localStorage，加入結構驗證防呆）
+const SLOTS_KEY = 'hydroquant.slots.v1';
+const loadSlots = () => {
+  try {
+    const a = JSON.parse(localStorage.getItem(SLOTS_KEY));
+    return Array.isArray(a) ? a.filter(x => x && typeof x.name === 'string' && x.data && typeof x.data === 'object') : [];
+  } catch { return []; }
+};
+const saveSlots = list => { try { localStorage.setItem(SLOTS_KEY, JSON.stringify(list)); return true; } catch { toast('本機空間已滿或被封鎖，無法儲存'); return false; } };
+function renderSlots(){
+  const list = loadSlots();
+  const box = $('slotsList');
+  if(!list.length){ box.innerHTML = '<span style="color:var(--mut)">尚無暫存方案</span>'; return; }
+  box.innerHTML = list.map((s,i) => `<span class="slot-chip"><button type="button" data-slot-load="${i}" title="載入此方案">${esc(s.name)}</button><button type="button" class="del" data-slot-del="${i}" title="刪除此方案">✕</button></span>`).join('');
+}
+$('saveSlotBtn').onclick = () => {
+  const list = loadSlots();
+  const titleVal = $('ti').value.trim();
+  const defName = (titleVal && titleVal !== '工程估價單') ? titleVal : '方案' + (list.length + 1);
+  const name = prompt('請輸入暫存方案名稱：', defName);
+  if(!name || !name.trim()) return;
+  readParams();
+  const snapshot = JSON.parse(JSON.stringify(S));
+  snapshot._title = $('ti').value;
+  list.push({ name: name.trim(), savedAt: Date.now(), data: snapshot });
+  if(!saveSlots(list)) return;
+  renderSlots();
+  toast('已暫存「' + name.trim() + '」');
+};
+$('slotsList').addEventListener('click', e => {
+  const loadBtn = e.target.closest('[data-slot-load]');
+  const delBtn = e.target.closest('[data-slot-del]');
+  const list = loadSlots();
+  if(loadBtn){
+    const s = list[+loadBtn.dataset.slotLoad];
+    if(!s) return;
+    if(!confirm('載入「' + s.name + '」會覆蓋目前分頁的內容，確定要載入嗎？')) return;
+    const d = JSON.parse(JSON.stringify(s.data));
+    if(typeof d._title === 'string'){ $('ti').value = d._title; delete d._title; syncTitle(); }
+    Object.assign(S, d);
+    saveState();
+    syncModeUI();
+    loadParamsToInputs();
+    readParams();
+    go(S.step || 1);
+    toast('已載入「' + s.name + '」');
+  } else if(delBtn){
+    const idx = +delBtn.dataset.slotDel;
+    const s = list[idx];
+    if(!s || !confirm('確定要刪除「' + s.name + '」嗎？')) return;
+    list.splice(idx, 1);
+    if(!saveSlots(list)) return;
+    renderSlots();
+    toast('已刪除「' + s.name + '」');
+  }
+});
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => {
+  syncModeUI();
+  loadParamsToInputs();
+  readParams();
+  renderSlots();
+  syncTitle();
+  go(S.step || 1);
+});
 </script>
 </body>
 </html>
