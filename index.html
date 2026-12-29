@@ -209,7 +209,7 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}.h{font-wei
 
 <section id="s3" hidden>
 <div class="act np" style="margin:0 0 16px"><button data-s="2">返回修改數量與單價</button>
-<span style="display:flex;gap:8px;flex-wrap:wrap"><button id="csv">匯出 CSV</button><button id="cpy">複製文字報價單</button><button class="p" id="prt">列印／另存 PDF</button></span></div>
+<span style="display:flex;gap:8px;flex-wrap:wrap"><button id="imp">匯入 CSV</button><input type="file" id="impFile" accept=".csv,text/csv" hidden><button id="csv">匯出 CSV</button><button id="cpy">複製文字報價單</button><button class="p" id="prt">列印／另存 PDF</button></span></div>
 <div class="doc">
 <div class="top">
   <div class="brand">
@@ -680,6 +680,64 @@ $('prt').onclick = () => print();
 // 匯出 CSV
 const cs = v => { let s = String(v); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
 const safeFileName = (s, fb='估價單') => (String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim() || fb);
+// 匯入 CSV：讀品項、數量、單位、單價，以及工資與營業稅
+function parseCSV(text){
+  const rows = []; let row = [], v = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){
+      if(c !== '"') v += c;
+      else if(text[i+1] === '"'){ v += '"'; i++; }
+      else q = false;
+    }
+    else if(c === '"' && v === '') q = true;
+    else if(c === ','){ row.push(v); v = ''; }
+    else if(c === '\n'){ row.push(v); rows.push(row); row = []; v = ''; }
+    else if(c !== '\r') v += c;
+  }
+  if(v !== '' || row.length){ row.push(v); rows.push(row); }
+  return rows;
+}
+function readQuoteCSV(text){
+  const rows = parseCSV(text.replace(/^\uFEFF/, ''));
+  const h = rows.findIndex(r => r.some(x => x.trim() === '材料及規格'));
+  if(h < 0) return null;
+  const col = n => rows[h].findIndex(x => x.trim().startsWith(n));
+  const C = {cat:col('類別'), name:col('材料及規格'), qty:col('數量'), unit:col('單位'), price:col('單價')};
+  if(C.qty < 0 || C.price < 0) return null;
+  const txt = (r, i) => (r[i] || '').replace(/^'(?=[=+\-@\t\r])/, '').trim();
+  const num = v => Math.max(0, Number(String(v || '').replace(/[,$\s]/g, '')) || 0);
+  const items = [];
+  for(const r of rows.slice(h + 1)){
+    if(!txt(r, C.name) && !txt(r, C.qty)) break;
+    items.push({key:'c' + Date.now() + items.length, cat:txt(r, C.cat) || '匯入項目', name:txt(r, C.name), qty:num(r[C.qty]), unit:txt(r, C.unit) || '式', price:num(r[C.price])});
+  }
+  const sum = label => { const r = rows.find(r => r.includes(label)); return r ? num(r[r.indexOf(label) + 1]) : null; };
+  return {items, lab:sum('施工與配管工資'), tax:sum('營業稅')};
+}
+$('imp').onclick = () => $('impFile').click();
+$('impFile').onchange = async () => {
+  const f = $('impFile').files[0];
+  $('impFile').value = '';
+  if(!f) return;
+  if(f.size > 1e6) return toast('檔案太大，請確認是否選錯');
+  let text;
+  try {
+    const buf = await f.arrayBuffer();
+    try { text = new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+    catch { text = new TextDecoder('big5').decode(buf); } // Excel 另存的 Big5 檔
+  } catch { return toast('讀取檔案失敗'); }
+  const d = readQuoteCSV(text);
+  if(!d || !d.items.length) return toast('格式不符：需要「材料及規格、數量、單價」欄位');
+  if(!confirm('匯入 ' + d.items.length + ' 個品項，會取代目前品項，利潤加成歸零。確定嗎？')) return;
+  S.bom = d.items;
+  $('mk').value = 0; // CSV 單價已含加成，避免重複計算
+  if(d.lab !== null) $('lab').value = d.lab;
+  if(d.tax !== null) $('tx').value = d.tax > 0 ? '0.05' : '0';
+  tot(); renderBOM(); go(3);
+  toast('已匯入 ' + d.items.length + ' 個品項');
+};
+
 $('csv').onclick = () => {
   const t = tot(), L = ['項次,類別,材料及規格,數量,單位,單價(NTD),複價(NTD)'];
   t.rows.forEach((r,i) => L.push([i+1, cs(r.cat), cs(r.name), r.qty, cs(r.unit), r.up, r.sub].join(',')));
